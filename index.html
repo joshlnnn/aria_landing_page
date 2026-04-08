@@ -745,7 +745,6 @@
     // ────────────────────────────────────────────────────────────
     const SUPABASE_URL = 'https://jjnedeyfpgogaizsucxp.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_S1zecoURi8JpdP6rLp9YWw_R5XqZLjG';
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // ── Scroll reveal ──────────────────────────────────────────
     const observer = new IntersectionObserver((entries) => {
@@ -879,7 +878,8 @@
         submitBtn.textContent = 'Joining...';
         clearError();
 
-        const { error } = await supabase.from('waitlist').insert({ email });
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { error } = await sb.from('waitlist').insert({ email });
 
         submitBtn.disabled = false;
         submitBtn.textContent = 'Notify me';
