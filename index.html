@@ -8,13 +8,896 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <style>
-    /* Custom styles go here */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base: #080808;
+      --bg-elevated: #0f0f0f;
+      --bg-subtle: #111120;
+      --border: #1a1a1a;
+      --border-accent: #252540;
+      --text-primary: #ffffff;
+      --text-secondary: #444444;
+      --text-muted: #333333;
+      --accent: #6d65c8;
+      --accent-gradient: linear-gradient(135deg, #8880cc, #b8b4e8);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg-base);
+      background-image: radial-gradient(circle, #1e1e1e 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fixed glow layer */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 50% at 50% 10%, rgba(70,60,160,0.13) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* All page content sits above the glow */
+    body > * { position: relative; z-index: 1; }
+
+    /* Reveal animation classes */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-fade {
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .reveal-fade.visible {
+      opacity: 1;
+    }
+    .reveal-up-lg {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .reveal-up-lg.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes typingPulse {
+      0%, 60%, 100% { opacity: 0.2; transform: scale(1); }
+      30% { opacity: 1; transform: scale(1.3); }
+    }
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #444;
+      display: inline-block;
+    }
+    .typing-dot.animate {
+      animation: typingPulse 1.2s ease infinite;
+    }
+    .typing-dot:nth-child(2).animate { animation-delay: 150ms; }
+    .typing-dot:nth-child(3).animate { animation-delay: 300ms; }
+
+    /* Nav */
+    #nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 60px;
+      border-bottom: 1px solid #161616;
+      position: sticky;
+      top: 0;
+      background: rgba(8, 8, 8, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+    .nav-logo {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--accent); }
+    .nav-right { display: flex; align-items: center; gap: 24px; }
+    .nav-link {
+      font-size: 13px;
+      color: #555;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-link:hover { color: #888; }
+    .nav-cta {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      background: #18182e;
+      border: 1px solid var(--border-accent);
+      border-radius: 100px;
+      padding: 8px 20px;
+      transition: border-color 0.2s;
+    }
+    .nav-cta:hover { border-color: #4a4490; }
+
+    @media (max-width: 768px) {
+      #nav { padding: 16px 24px; }
+      .nav-link { display: none; }
+    }
+
+    /* Hero */
+    #hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 80px 40px;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #111120;
+      border: 1px solid var(--border-accent);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: #8880cc;
+      margin-bottom: 36px;
+    }
+    .hero-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .hero-headline {
+      font-size: clamp(48px, 7vw, 88px);
+      font-weight: 900;
+      line-height: 1.0;
+      letter-spacing: -3px;
+      max-width: 900px;
+      margin-bottom: 24px;
+    }
+    .hero-headline em {
+      font-style: normal;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    /* Each word is inline-block so it can animate independently */
+    .hero-headline .word {
+      display: inline-block;
+      margin-right: 0.2em;
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 520px;
+      margin: 0 auto 44px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      background: #fff;
+      color: #080808;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 14px 28px;
+      border-radius: 100px;
+      text-decoration: none;
+      letter-spacing: -0.2px;
+      transition: opacity 0.2s;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-ghost {
+      font-size: 14px;
+      color: #444;
+      text-decoration: none;
+      padding: 14px 8px;
+      transition: color 0.2s;
+    }
+    .btn-ghost:hover { color: #666; }
+
+    /* Scroll indicator */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.3s ease;
+    }
+    .scroll-indicator.hidden { opacity: 0; pointer-events: none; }
+    .scroll-line {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, #333, transparent);
+    }
+    .scroll-label {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: #333;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 768px) {
+      #hero { padding: 60px 24px; }
+      .hero-headline { letter-spacing: -2px; }
+    }
+
+    /* Demo section */
+    #demo {
+      padding: 120px 60px;
+      border-top: 1px solid #111;
+    }
+    .demo-inner {
+      display: flex;
+      align-items: center;
+      gap: 80px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .demo-copy { flex: 1; }
+
+    .section-tag {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #5550a0;
+      margin-bottom: 16px;
+      display: block;
+    }
+    .demo-heading {
+      font-size: clamp(32px, 4vw, 52px);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+    .demo-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 380px;
+      margin-bottom: 32px;
+    }
+    .demo-points { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+    .demo-point {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .demo-point-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #5550a0;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Phone */
+    .phone-wrap { flex-shrink: 0; width: 280px; }
+    .phone {
+      background: #111;
+      border-radius: 44px;
+      padding: 14px;
+      border: 1px solid #1e1e1e;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 60px rgba(60,50,140,0.08);
+    }
+    .phone-notch {
+      width: 90px;
+      height: 8px;
+      background: #1a1a1a;
+      border-radius: 4px;
+      margin: 0 auto 12px;
+    }
+    .phone-screen {
+      background: #000;
+      border-radius: 32px;
+      overflow: hidden;
+    }
+    .msg-header {
+      background: #0a0a0a;
+      padding: 12px 16px 10px;
+      text-align: center;
+      border-bottom: 1px solid #111;
+    }
+    .msg-contact-name { font-size: 14px; font-weight: 600; color: #fff; }
+    .msg-contact-sub { font-size: 10px; color: #444; margin-top: 2px; }
+    .msg-body {
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 300px;
+      background: #000;
+    }
+    .bubble-time {
+      font-size: 9px;
+      color: #333;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+    .bubble {
+      max-width: 82%;
+      padding: 10px 13px;
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      font-size: 12px;
+      line-height: 1.55;
+      align-self: flex-start;
+      background: #1c1c1e;
+      color: #e5e5ea;
+      opacity: 0; /* hidden until JS animates them in */
+      transition: opacity 0.25s ease;
+    }
+    .bubble.visible { opacity: 1; }
+
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 8px 4px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .typing-indicator.visible { opacity: 1; }
+
+    @media (max-width: 1023px) {
+      #demo { padding: 80px 40px; }
+      .demo-inner { flex-direction: column; gap: 48px; }
+      .phone-wrap { width: 260px; margin: 0 auto; }
+    }
+    @media (max-width: 768px) {
+      #demo { padding: 64px 24px; }
+    }
+
+    /* Features */
+    #features {
+      padding: 100px 60px;
+      border-top: 1px solid #111;
+    }
+    .features-inner { max-width: 1100px; margin: 0 auto; }
+    .features-header { text-align: center; margin-bottom: 64px; }
+    .features-heading {
+      font-size: clamp(28px, 3.5vw, 44px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+    }
+    .features-sub { font-size: 16px; color: var(--text-secondary); }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: #111;
+      border: 1px solid #111;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .feature-card {
+      background: var(--bg-base);
+      padding: 32px 28px;
+    }
+    .feature-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #111120;
+      border: 1px solid #1e1e38;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      margin-bottom: 20px;
+      transition: border-color 0.2s ease;
+    }
+    .feature-card:hover .feature-icon-wrap { border-color: #3a3a70; }
+    .feature-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 8px;
+    }
+    .feature-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Stagger feature cards */
+    .feature-card:nth-child(2) { transition-delay: 100ms; }
+    .feature-card:nth-child(3) { transition-delay: 200ms; }
+
+    @media (max-width: 1023px) {
+      #features { padding: 80px 40px; }
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      /* Third card spans full width on tablet */
+      .feature-card:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (max-width: 768px) {
+      #features { padding: 64px 24px; }
+      .features-grid { grid-template-columns: 1fr; }
+      .feature-card:last-child { grid-column: auto; }
+    }
+
+    /* Waitlist */
+    #waitlist {
+      padding: 120px 40px;
+      text-align: center;
+      border-top: 1px solid #111;
+      position: relative;
+    }
+    #waitlist::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 50% 80% at 50% 100%, rgba(60,50,140,0.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .waitlist-inner { position: relative; z-index: 1; }
+    .waitlist-heading {
+      font-size: clamp(36px, 5vw, 64px);
+      font-weight: 900;
+      letter-spacing: -2px;
+      line-height: 1.05;
+      margin-bottom: 16px;
+    }
+    .waitlist-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 40px;
+    }
+
+    .email-form {
+      display: flex;
+      gap: 8px;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+    .email-input {
+      flex: 1;
+      background: #0f0f0f;
+      border: 1px solid #1e1e1e;
+      border-radius: 100px;
+      padding: 14px 20px;
+      font-size: 14px;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .email-input:focus { border-color: #2e2e50; }
+    .email-input::placeholder { color: #333; }
+    .email-input.error { border-color: #ef4444; }
+    .submit-btn {
+      background: #fff;
+      color: #080808;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 14px 24px;
+      border-radius: 100px;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.2s;
+    }
+    .submit-btn:hover { opacity: 0.9; }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .waitlist-error {
+      font-size: 12px;
+      color: #ef4444;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+    .waitlist-success {
+      font-size: 15px;
+      color: #8880cc;
+      margin-top: 10px;
+      min-height: 18px;
+      font-weight: 500;
+    }
+    .waitlist-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 16px;
+    }
+
+    @media (max-width: 768px) {
+      #waitlist { padding: 80px 24px; }
+      .email-form { flex-direction: column; }
+      .email-input, .submit-btn { width: 100%; }
+      .submit-btn { padding: 14px; }
+    }
+
+    /* Footer */
+    #footer {
+      padding: 28px 60px;
+      border-top: 1px solid #111;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-logo {
+      font-size: 15px;
+      font-weight: 700;
+      color: #222;
+    }
+    .footer-logo span { color: #2a2a40; }
+    .footer-copy { font-size: 12px; color: #222; }
+
+    @media (max-width: 768px) {
+      #footer {
+        padding: 20px 24px;
+        flex-direction: column;
+        gap: 8px;
+        text-align: center;
+      }
+    }
   </style>
 </head>
 <body>
-  <!-- Content goes here -->
+
+<nav id="nav">
+  <div class="nav-logo">✦ <span>aria</span></div>
+  <div class="nav-right">
+    <a href="#demo" class="nav-link">How it works</a>
+    <a href="#waitlist" class="nav-cta">Join Waitlist</a>
+  </div>
+</nav>
+
+<section id="hero">
+  <div class="hero-badge reveal-fade">
+    <span class="hero-badge-dot"></span>
+    AI Personal Assistant for Students
+  </div>
+
+  <h1 class="hero-headline">
+    <span class="word reveal">Your</span>
+    <span class="word reveal">entire</span>
+    <span class="word reveal">student</span>
+    <span class="word reveal">life.</span>
+    <br />
+    <em class="word reveal">One layer.</em>
+  </h1>
+
+  <p class="hero-sub reveal-fade">
+    Aria sees your Canvas deadlines, calendar, email, tasks, and study gaps —
+    and texts you before things go wrong.
+  </p>
+
+  <div class="hero-actions reveal-fade">
+    <a href="#waitlist" class="btn-primary">Get Early Access</a>
+    <a href="#demo" class="btn-ghost">See how it works →</a>
+  </div>
+
+  <div class="scroll-indicator" id="scrollIndicator">
+    <div class="scroll-line"></div>
+    <span class="scroll-label">scroll</span>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="demo-inner">
+    <div class="demo-copy">
+      <div class="section-tag reveal-fade">See it in action</div>
+      <h2 class="demo-heading reveal">Aria texts<br />you first.</h2>
+      <p class="demo-sub reveal-fade">
+        Every morning, before your day starts, Aria synthesizes everything
+        and sends you exactly what you need to know.
+      </p>
+      <ul class="demo-points">
+        <li class="demo-point reveal-fade">
+          <span class="demo-point-dot"></span>
+          <span>Deadline alerts before they sneak up on you</span>
+        </li>
+        <li class="demo-point reveal-fade">
+          <span class="demo-point-dot"></span>
+          <span>Conflict warnings between classes, tasks, and gym</span>
+        </li>
+        <li class="demo-point reveal-fade">
+          <span class="demo-point-dot"></span>
+          <span>Study gap analysis — finds your open windows</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="phone-wrap reveal-up-lg" id="phoneWrap">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="msg-header">
+            <div class="msg-contact-name">Aria ✦</div>
+            <div class="msg-contact-sub">Today · 8:02 AM</div>
+          </div>
+          <div class="msg-body">
+            <div class="bubble-time">DELIVERED</div>
+            <div class="bubble" data-bubble="0">Good morning! Here's your day 👋</div>
+            <div class="bubble" data-bubble="1">📚 <strong>Chem 201 paper</strong> due in 3 days — 2hr gap Thu afternoon, perfect to start.</div>
+            <div class="bubble" data-bubble="2">⚠️ CS midterm Friday <strong>conflicts</strong> with your gym block. Want me to move it?</div>
+            <div class="bubble" data-bubble="3">🎵 Lo-fi queued for your 2pm study session.</div>
+            <div class="typing-indicator" id="typingIndicator">
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="features-inner">
+    <div class="features-header">
+      <div class="section-tag reveal-fade">What Aria knows</div>
+      <h2 class="features-heading reveal">Everything. At once.</h2>
+      <p class="features-sub reveal-fade">No more switching tabs to remember what's due.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">📚</div>
+        <div class="feature-title">Canvas + Deadlines</div>
+        <p class="feature-desc">Syncs your syllabus, assignments, and exam schedule. Nothing slips through.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">📅</div>
+        <div class="feature-title">Calendar + Conflicts</div>
+        <p class="feature-desc">Detects scheduling conflicts and open study windows before you even think to look.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon-wrap">✦</div>
+        <div class="feature-title">Proactive over SMS</div>
+        <p class="feature-desc">Texts you a morning digest and real-time alerts. No app to open. No dashboard to check.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="waitlist">
+  <div class="waitlist-inner">
+    <h2 class="waitlist-heading reveal">Be first to<br />meet Aria.</h2>
+    <p class="waitlist-sub reveal-fade">Early access is limited. Drop your email — we'll reach out.</p>
+
+    <form class="email-form reveal-fade" id="waitlistForm" novalidate>
+      <input
+        class="email-input"
+        type="email"
+        id="emailInput"
+        placeholder="your@email.com"
+        autocomplete="email"
+        required
+      />
+      <button class="submit-btn" type="submit" id="submitBtn">Notify me</button>
+    </form>
+
+    <p class="waitlist-error" id="waitlistError" aria-live="polite"></p>
+    <p class="waitlist-success" id="waitlistSuccess" aria-live="polite"></p>
+    <p class="waitlist-note">No spam. Just an invite when you're up.</p>
+  </div>
+</section>
+
+<footer id="footer">
+  <div class="footer-logo">✦ <span>aria</span></div>
+  <div class="footer-copy">© 2026 Aria. All rights reserved.</div>
+</footer>
+
   <script>
-    // JS goes here
+    // ── SETUP REQUIRED ──────────────────────────────────────────
+    // 1. Create a Supabase project at https://supabase.com
+    // 2. Run this SQL in Supabase SQL Editor:
+    //
+    //    create table waitlist (
+    //      id uuid default gen_random_uuid() primary key,
+    //      email text not null unique,
+    //      created_at timestamptz default now()
+    //    );
+    //    alter table waitlist enable row level security;
+    //    create policy "allow anon insert" on waitlist
+    //      for insert to anon with check (true);
+    //
+    // 3. Replace the constants below with your project URL and anon key
+    //    (find them in Supabase → Project Settings → API)
+    // ────────────────────────────────────────────────────────────
+    const SUPABASE_URL = 'https://jjnedeyfpgogaizsucxp.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_S1zecoURi8JpdP6rLp9YWw_R5XqZLjG';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // ── Scroll reveal ──────────────────────────────────────────
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal, .reveal-fade, .reveal-up-lg').forEach(el => {
+      observer.observe(el);
+    });
+
+    // ── Hero staggered word animation ─────────────────────────
+    // Words stagger 80ms apart; subtitle and CTAs follow after all words
+    const heroWords = document.querySelectorAll('.hero-headline .word');
+    heroWords.forEach((word, i) => {
+      word.style.transitionDelay = `${i * 80}ms`;
+    });
+    // Badge triggers immediately
+    document.querySelector('.hero-badge')?.classList.add('visible');
+
+    // Subtitle and CTAs fire after the last word (words count * 80ms + 300ms buffer)
+    const heroFadeEls = document.querySelectorAll('.hero-sub, .hero-actions');
+    heroFadeEls.forEach(el => {
+      el.style.transitionDelay = `${heroWords.length * 80 + 200}ms`;
+    });
+
+    // Trigger all hero reveals immediately (they're in view on load)
+    setTimeout(() => {
+      heroWords.forEach(w => w.classList.add('visible'));
+      heroFadeEls.forEach(el => el.classList.add('visible'));
+    }, 100);
+
+    // ── Scroll indicator hide ──────────────────────────────────
+    window.addEventListener('scroll', () => {
+      const indicator = document.getElementById('scrollIndicator');
+      if (indicator) {
+        indicator.classList.toggle('hidden', window.scrollY > 80);
+      }
+    }, { passive: true });
+
+    // ── iMessage bubble animation ──────────────────────────────
+    (function() {
+      const phone = document.getElementById('phoneWrap');
+      if (!phone) return;
+
+      const bubbles = Array.from(phone.querySelectorAll('.bubble'));
+      const typingEl = document.getElementById('typingIndicator');
+      const dots = typingEl ? typingEl.querySelectorAll('.typing-dot') : [];
+
+      function animateBubbles() {
+        bubbles.forEach((bubble, i) => {
+          setTimeout(() => {
+            bubble.classList.add('visible');
+
+            // After last bubble, start typing indicator
+            if (i === bubbles.length - 1) {
+              setTimeout(() => {
+                if (!typingEl) return;
+                typingEl.classList.add('visible');
+                dots.forEach(d => d.classList.add('animate'));
+
+                // Hold 1200ms, then fade out
+                setTimeout(() => {
+                  typingEl.classList.remove('visible');
+                  dots.forEach(d => d.classList.remove('animate'));
+                }, 1200);
+              }, 300);
+            }
+          }, i * 200);
+        });
+      }
+
+      // Wait for phone's translateY transition to finish, then animate bubbles
+      const phoneObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            // Phone animation is 400ms — add small buffer
+            entry.target.addEventListener('transitionend', function onEnd(e) {
+              if (e.propertyName === 'opacity') {
+                entry.target.removeEventListener('transitionend', onEnd);
+                animateBubbles();
+              }
+            });
+            phoneObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+
+      phoneObserver.observe(phone);
+    })();
+
+    // ── Waitlist form ──────────────────────────────────────────
+    (function() {
+      const form = document.getElementById('waitlistForm');
+      const emailInput = document.getElementById('emailInput');
+      const submitBtn = document.getElementById('submitBtn');
+      const errorEl = document.getElementById('waitlistError');
+      const successEl = document.getElementById('waitlistSuccess');
+
+      if (!form) return;
+
+      function setError(msg) {
+        errorEl.textContent = msg;
+        successEl.textContent = '';
+        emailInput.classList.add('error');
+      }
+
+      function clearError() {
+        errorEl.textContent = '';
+        emailInput.classList.remove('error');
+      }
+
+      emailInput.addEventListener('input', clearError);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = emailInput.value.trim();
+
+        // Client-side validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!email || !emailRegex.test(email)) {
+          setError('Please enter a valid email address.');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Joining...';
+        clearError();
+
+        const { error } = await supabase.from('waitlist').insert({ email });
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Notify me';
+
+        if (!error) {
+          // Success — hide form and note, show confirmation
+          form.style.display = 'none';
+          document.querySelector('.waitlist-note').style.display = 'none';
+          successEl.textContent = "You're on the list. We'll be in touch.";
+        } else if (error.code === '23505') {
+          // Duplicate email
+          setError("You're already on the list!");
+        } else {
+          setError('Something went wrong. Please try again.');
+          console.error('Supabase error:', error);
+        }
+      });
+    })();
   </script>
 </body>
 </html>
